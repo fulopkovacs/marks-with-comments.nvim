@@ -1,35 +1,17 @@
-# dadbod-db-config.nvim
+# marks-with-comments.nvim
 
-Load a project-local `.dbs.json` file for [vim-dadbod-ui](https://github.com/kristijanhusak/vim-dadbod-ui).
+Add short comments to lines in a codebase, store them globally in sqlite, group them by git branch, and search them with [fzf-lua](https://github.com/ibhagwan/fzf-lua).
 
-The plugin searches upward from the current buffer for the nearest `.dbs.json`
-file using `vim.fs.root()`. If it finds one, it reads the database connections
-from JSON and sets `vim.g.dbs` for [vim-dadbod-ui](https://github.com/kristijanhusak/vim-dadbod-ui).
-
-This works well in monorepos: the nearest `.dbs.json` wins.
-
-## Motivation
-
-I wanted an easy, well-structured way to define project-level database connections.
-
-`vim-dadbod-ui` gives you 3 ways to do this:
-
-- [using environment variables](https://github.com/kristijanhusak/vim-dadbod-ui#through-environment-variables)
-- [the `DBUIAddConnection` command](https://github.com/kristijanhusak/vim-dadbod-ui#via-dbuiaddconnection-command)
-- [manually setting the `g:dbs` global variable](https://github.com/kristijanhusak/vim-dadbod-ui#via-gdbs-global-variable)
-
-The docs mention that you can use the last option in project-local Vim configs.
-
-I wasn't satisfied with any of these solutions, so I created a new approach:
-
-- single-purpose config files, not general Neovim config
-- easy validation with JSON schemas
+The UI is intentionally small: prompts use `vim.ui.input`, delete confirmation uses `vim.ui.select`, and mark listing uses one fzf picker.
 
 ## Requirements
 
 - Neovim version `0.10.0` or higher
-- [tpope/vim-dadbod](https://github.com/tpope/vim-dadbod)
-- [kristijanhusak/vim-dadbod-ui](https://github.com/kristijanhusak/vim-dadbod-ui)
+- [kkharji/sqlite.lua](https://github.com/kkharji/sqlite.lua)
+- [nvim-lua/plenary.nvim](https://github.com/nvim-lua/plenary.nvim)
+- [ibhagwan/fzf-lua](https://github.com/ibhagwan/fzf-lua)
+- [nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons) optional, for the note sign icon
+- `git`
 
 ## Installation
 
@@ -37,11 +19,15 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 ```lua
 {
-    "kristijanhusak/vim-dadbod-ui",
+    "fulopkovacs/marks-with-comments.nvim",
     dependencies = {
-        "tpope/vim-dadbod",
-        "fulopkovacs/dadbod-db-config.nvim",
+        "kkharji/sqlite.lua",
+        "nvim-lua/plenary.nvim",
+        "ibhagwan/fzf-lua",
     },
+    config = function()
+        require("marks-with-comments").setup()
+    end,
 }
 ```
 
@@ -49,82 +35,134 @@ For local development with `dev = true`:
 
 ```lua
 {
-    "kristijanhusak/vim-dadbod-ui",
+    "fulopkovacs/marks-with-comments.nvim",
+    dev = true,
     dependencies = {
-        "tpope/vim-dadbod",
-        {
-            "fulopkovacs/dadbod-db-config.nvim",
-            dev = true,
-        },
+        "kkharji/sqlite.lua",
+        "nvim-lua/plenary.nvim",
+        "ibhagwan/fzf-lua",
     },
+    config = true,
 }
 ```
 
 ## Usage
 
-Create a `.dbs.json` file in your project:
+Default keymaps:
 
-```json
-{
-  "$schema": "https://raw.githubusercontent.com/fulopkovacs/dadbod-db-config.nvim/main/schemas/dbs.schema.json",
-  "dbs": [
-    {
-      "name": "opera-data-collection-scripts",
-      "url": "sqlite:local.sqlite"
-    }
-  ]
-}
-```
+| Key | Action |
+| --- | --- |
+| `mt` | Toggle mark. Creates one if missing; asks before deleting an existing mark. |
+| `mc` | Create mark at the current line. |
+| `me` | Edit mark at the current line. |
+| `md` | Delete mark at the current line. |
+| `ml` | List marks for the current git branch. |
 
-Add `.dbs.json` to your project's `.gitignore`, since it may contain local database URLs or credentials.
-
-The plugin loads the nearest `.dbs.json` automatically when it is loaded.
-
-Load or reload manually:
+Commands:
 
 ```vim
-:DadbodDbConfigLoad
+:MarksWithCommentsCreate
+:MarksWithCommentsEdit
+:MarksWithCommentsDelete
+:MarksWithCommentsToggle
+:MarksWithCommentsList
 ```
 
-Or from Lua:
+From Lua:
 
 ```lua
-require("dadbod-db-config").load()
+require("marks-with-comments").create_mark()
+require("marks-with-comments").edit_mark()
+require("marks-with-comments").delete_mark()
+require("marks-with-comments").toggle_mark()
+require("marks-with-comments").list_marks()
 ```
 
-## Schema
+## Configuration
 
-The JSON schema is available at:
+```lua
+require("marks-with-comments").setup({
+    db_path = vim.fs.joinpath(vim.fn.stdpath("data"), "marks-with-comments", "marks.sqlite3"),
+    signs = {
+        enabled = true,
+        text = nil,
+        texthl = "MarksWithCommentsSign",
+        priority = 10,
+    },
+    keymaps = {
+        toggle = "mt",
+        delete = "md",
+        edit = "me",
+        create = "mc",
+        list = "ml",
+    },
+})
+```
+
+By default, note signs use `📝`. If `nvim-web-devicons` is installed, they use `󰛓` instead. Set `signs.text` to override the icon:
+
+```lua
+require("marks-with-comments").setup({
+    signs = {
+        text = "N",
+    },
+})
+```
+
+Hide note signs entirely:
+
+```lua
+require("marks-with-comments").setup({
+    signs = {
+        enabled = false,
+    },
+})
+```
+
+Set any keymap to `false` to disable it:
+
+```lua
+require("marks-with-comments").setup({
+    keymaps = {
+        toggle = false,
+    },
+})
+```
+
+## Storage
+
+Marks are stored in a global sqlite database at:
 
 ```text
-https://raw.githubusercontent.com/fulopkovacs/dadbod-db-config.nvim/main/schemas/dbs.schema.json
+stdpath("data")/marks-with-comments/marks.sqlite3
 ```
 
-Use it in `.dbs.json` with:
+Uninstalling the plugin with your plugin manager does not remove this database. To delete all saved marks after uninstalling, remove the data directory manually.
 
-```json
-{
-  "$schema": "https://raw.githubusercontent.com/fulopkovacs/dadbod-db-config.nvim/main/schemas/dbs.schema.json",
-  "dbs": []
-}
+```sh
+# If you configured db_path, delete that path instead
+rm -rf ~/.local/share/nvim/marks-with-comments
 ```
 
-Each database entry requires `name` and `url`. Additional properties are allowed
-on entries so dadbod-related metadata can be added later.
+Each mark is scoped by:
 
-Example config:
+- git repo root
+- git branch
+- relative file path
+- line number
 
-```json
-{
-  "$schema": "https://raw.githubusercontent.com/fulopkovacs/dadbod-db-config.nvim/main/schemas/dbs.schema.json",
-  "dbs": [
-    {
-      "name": "opera-database",
-      "url": "sqlite:opera-db.sqlite"
-    }
-  ]
-}
-```
+This means marks on `main` and `feature/my-change` are listed separately.
+
+## Notes
+
+- One mark is stored per repo, branch, file, and line.
+- If the current buffer is not inside a git repo, marks are grouped under the current working directory and branch `NO_BRANCH`.
+- In detached HEAD, marks are grouped under `detached:<short-sha>`.
+- Marks are line-based. If code moves, the saved line may drift.
+
+## Keymap Caveat
+
+The default mappings are bare normal-mode mappings. They override Vim's built-in `m{char}` mark behavior for `mt`, `md`, `me`, `mc`, and `ml`. Override or disable them if you use those native marks.
 
 ## Development
 
