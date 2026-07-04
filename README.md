@@ -89,12 +89,31 @@ require("marks-with-comments").setup({
         texthl = "MarksWithCommentsSign",
         priority = 10,
     },
+    picker = {
+        highlights = {
+            location = "Comment",
+            note = "String",
+        },
+    },
     keymaps = {
         toggle = "mt",
         delete = "md",
         edit = "me",
         create = "mc",
         list = "ml",
+    },
+})
+```
+
+The fzf picker styles the location and note with Neovim highlight groups, so colors follow your colorscheme and light/dark mode:
+
+```lua
+require("marks-with-comments").setup({
+    picker = {
+        highlights = {
+            location = "Comment",
+            note = "String",
+        },
     },
 })
 ```

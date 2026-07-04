@@ -1,4 +1,5 @@
 local db = require("marks-with-comments.db")
+local config = require("marks-with-comments.config")
 local git = require("marks-with-comments.git")
 local signs = require("marks-with-comments.signs")
 
@@ -99,13 +100,83 @@ function M.toggle_mark()
     end)
 end
 
+local function strip_ansi(value)
+    return value:gsub("\27%[[0-9;]*m", "")
+end
+
+function M.strip_ansi(value)
+    return strip_ansi(value)
+end
+
 local function entry(mark)
     local comment = mark.comment:gsub("\n", " ")
-    return string.format("%s:%d:%d: %s", mark.file_path, mark.line, mark.col + 1, comment)
+    local location = string.format("%s:%d:%d", mark.file_path, mark.line, mark.col + 1)
+    local highlights = config.options.picker.highlights
+
+    return string.format("%s  %s", M.ansi_from_hl(highlights.location, location), M.ansi_from_hl(highlights.note, comment))
+end
+
+function M.ansi_from_hl(hl, text)
+    if not hl or vim.fn.hlexists(hl) ~= 1 then
+        return text
+    end
+
+    local highlight = vim.api.nvim_get_hl(0, { name = hl, link = false })
+
+    if not highlight.fg then
+        return text
+    end
+
+    local red = math.floor(highlight.fg / 65536) % 256
+    local green = math.floor(highlight.fg / 256) % 256
+    local blue = highlight.fg % 256
+
+    return string.format("\27[38;2;%d;%d;%dm%s\27[0m", red, green, blue, text)
 end
 
 function M.entries(marks)
     return vim.tbl_map(entry, marks)
+end
+
+function M.preview_entry(mark, ctx)
+    return {
+        path = vim.fs.joinpath(ctx.repo_root, mark.file_path),
+        line = mark.line,
+        col = mark.col + 1,
+    }
+end
+
+local function previewer(entries, marks, ctx)
+    return {
+        _ctor = function()
+            local preview = require("fzf-lua.previewer.builtin").buffer_or_file:extend()
+
+            function preview:parse_entry(entry_str)
+                local index = M.entry_index(entries, entry_str)
+                local mark = marks[index]
+
+                if mark == nil then
+                    return nil
+                end
+
+                return M.preview_entry(mark, ctx)
+            end
+
+            return preview
+        end,
+    }
+end
+
+function M.entry_index(entries, selected_entry)
+    local selected = strip_ansi(selected_entry)
+
+    for index, item in ipairs(entries) do
+        if strip_ansi(item) == selected then
+            return index
+        end
+    end
+
+    return nil
 end
 
 function M.list_marks()
@@ -122,6 +193,10 @@ function M.list_marks()
 
     fzf.fzf_exec(entries, {
         prompt = string.format("Marks [%s]> ", ctx.branch),
+        previewer = previewer(entries, marks, ctx),
+        fzf_opts = {
+            ["--ansi"] = true,
+        },
         actions = {
             ["default"] = function(selected)
                 local selected_entry = selected and selected[1]
@@ -130,7 +205,7 @@ function M.list_marks()
                     return
                 end
 
-                local index = vim.fn.index(entries, selected_entry) + 1
+                local index = M.entry_index(entries, selected_entry)
                 local mark = marks[index]
 
                 if mark == nil then

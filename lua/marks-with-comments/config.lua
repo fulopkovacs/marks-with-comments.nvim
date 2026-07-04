@@ -8,6 +8,12 @@ local defaults = {
         texthl = "MarksWithCommentsSign",
         priority = 10,
     },
+    picker = {
+        highlights = {
+            location = "Comment",
+            note = "String",
+        },
+    },
     keymaps = {
         toggle = "mt",
         delete = "md",

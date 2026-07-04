@@ -37,6 +37,13 @@ describe("marks-with-comments", function()
         assert.are.equal("N", options.signs.text)
     end)
 
+    it("allows configuring picker highlights", function()
+        local options = config.setup({ picker = { highlights = { note = "Identifier" } } })
+
+        assert.are.equal("Comment", options.picker.highlights.location)
+        assert.are.equal("Identifier", options.picker.highlights.note)
+    end)
+
     it("creates, reads, updates, deletes, and filters marks by branch", function()
         local ctx = {
             repo_root = path("repo"),
@@ -138,18 +145,45 @@ describe("marks-with-comments", function()
     end)
 
     it("formats fzf entries", function()
-        assert.are.same(
+        local entries = ui.entries({
             {
-                "lua/example.lua:12:4: useful note",
+                file_path = "lua/example.lua",
+                line = 12,
+                col = 3,
+                comment = "useful note",
             },
-            ui.entries({
-                {
-                    file_path = "lua/example.lua",
-                    line = 12,
-                    col = 3,
-                    comment = "useful note",
-                },
-            })
-        )
+        })
+
+        assert.are.equal("lua/example.lua:12:4  useful note", ui.strip_ansi(entries[1]))
+    end)
+
+    it("finds colored fzf entries by their plain text", function()
+        local entries = ui.entries({
+            {
+                file_path = "lua/example.lua",
+                line = 12,
+                col = 3,
+                comment = "useful note",
+            },
+        })
+
+        assert.are.equal(1, ui.entry_index(entries, ui.strip_ansi(entries[1])))
+    end)
+
+    it("builds a file preview entry for a mark", function()
+        local repo = path("repo")
+        local preview = ui.preview_entry({
+            file_path = "lua/example.lua",
+            line = 3,
+            col = 2,
+        }, {
+            repo_root = repo,
+        })
+
+        assert.are.same({
+            path = vim.fs.joinpath(repo, "lua", "example.lua"),
+            line = 3,
+            col = 3,
+        }, preview)
     end)
 end)
