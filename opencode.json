@@ -7,7 +7,8 @@
       "make format": "allow",
       "make format-check": "allow",
       "make .deps/docgen.nvim": "allow",
-      "make clean": "allow"
+      "make clean": "allow",
+      "make docgen": "allow"
     }
   },
 }
