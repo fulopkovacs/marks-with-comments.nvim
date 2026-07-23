@@ -1,5 +1,11 @@
 name: Tests
 
+env:
+  PLENARY_SHA: 74b06c6c75e4eeb3108ec01852001636d85a932b
+  SQLITE_SHA: 50092d60feb242602d7578398c6eb53b4a8ffe7b
+  FZF_LUA_SHA: 774150bc05f774af1df614f55d156b3318c6decd
+  TEST_DEPS_DIR: .deps/test
+
 on:
   push:
     branches:
@@ -28,13 +34,35 @@ jobs:
           neovim: true
           version: ${{ matrix.rev }}
 
+      - name: Cache test dependencies
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.TEST_DEPS_DIR }}
+          key: test-deps-${{ runner.os }}-plenary-${{ env.PLENARY_SHA }}-sqlite-${{ env.SQLITE_SHA }}-fzf-lua-${{ env.FZF_LUA_SHA }}
+
       - name: Prepare
         run: |
-          git clone --depth 1 https://github.com/nvim-lua/plenary.nvim ../plenary.nvim
-          git clone --depth 1 https://github.com/kkharji/sqlite.lua ../sqlite.lua
-          git clone --depth 1 https://github.com/ibhagwan/fzf-lua ../fzf-lua
+          mkdir -p "$TEST_DEPS_DIR"
+
+          if [ ! -d "$TEST_DEPS_DIR/plenary.nvim" ]; then
+            git clone --filter=blob:none https://github.com/nvim-lua/plenary.nvim "$TEST_DEPS_DIR/plenary.nvim"
+            git -C "$TEST_DEPS_DIR/plenary.nvim" fetch --depth 1 origin "$PLENARY_SHA"
+            git -C "$TEST_DEPS_DIR/plenary.nvim" checkout --detach "$PLENARY_SHA"
+          fi
+
+          if [ ! -d "$TEST_DEPS_DIR/sqlite.lua" ]; then
+            git clone --filter=blob:none https://github.com/kkharji/sqlite.lua "$TEST_DEPS_DIR/sqlite.lua"
+            git -C "$TEST_DEPS_DIR/sqlite.lua" fetch --depth 1 origin "$SQLITE_SHA"
+            git -C "$TEST_DEPS_DIR/sqlite.lua" checkout --detach "$SQLITE_SHA"
+          fi
+
+          if [ ! -d "$TEST_DEPS_DIR/fzf-lua" ]; then
+            git clone --filter=blob:none https://github.com/ibhagwan/fzf-lua "$TEST_DEPS_DIR/fzf-lua"
+            git -C "$TEST_DEPS_DIR/fzf-lua" fetch --depth 1 origin "$FZF_LUA_SHA"
+            git -C "$TEST_DEPS_DIR/fzf-lua" checkout --detach "$FZF_LUA_SHA"
+          fi
 
       - name: Run tests
         run: |
           nvim --version
-          make test PLENARY=../plenary.nvim SQLITE=../sqlite.lua FZF_LUA=../fzf-lua
+          make test PLENARY="$TEST_DEPS_DIR/plenary.nvim" SQLITE="$TEST_DEPS_DIR/sqlite.lua" FZF_LUA="$TEST_DEPS_DIR/fzf-lua"
