@@ -1,0 +1,16 @@
+marks-with-comments	marks-with-comments.txt	/*marks-with-comments*
+marks-with-comments-configuration	marks-with-comments.txt	/*marks-with-comments-configuration*
+marks-with-comments.Config	marks-with-comments.txt	/*marks-with-comments.Config*
+marks-with-comments.KeymapsConfig	marks-with-comments.txt	/*marks-with-comments.KeymapsConfig*
+marks-with-comments.PickerConfig	marks-with-comments.txt	/*marks-with-comments.PickerConfig*
+marks-with-comments.PickerHighlightsConfig	marks-with-comments.txt	/*marks-with-comments.PickerHighlightsConfig*
+marks-with-comments.SignsConfig	marks-with-comments.txt	/*marks-with-comments.SignsConfig*
+marks-with-comments.config.default_sign_text()	marks-with-comments.txt	/*marks-with-comments.config.default_sign_text()*
+marks-with-comments.config.setup()	marks-with-comments.txt	/*marks-with-comments.config.setup()*
+marks-with-comments.create_mark()	marks-with-comments.txt	/*marks-with-comments.create_mark()*
+marks-with-comments.delete_mark()	marks-with-comments.txt	/*marks-with-comments.delete_mark()*
+marks-with-comments.edit_mark()	marks-with-comments.txt	/*marks-with-comments.edit_mark()*
+marks-with-comments.list_marks()	marks-with-comments.txt	/*marks-with-comments.list_marks()*
+marks-with-comments.setup()	marks-with-comments.txt	/*marks-with-comments.setup()*
+marks-with-comments.toggle_mark()	marks-with-comments.txt	/*marks-with-comments.toggle_mark()*
+marks-with-comments.txt	marks-with-comments.txt	/*marks-with-comments.txt*

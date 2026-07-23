@@ -6,10 +6,18 @@ local M = {}
 
 local namespace = vim.api.nvim_create_namespace("marks-with-comments")
 
+--- Return the namespace used for mark signs.
+---@return integer namespace extmark namespace id
 function M.namespace()
     return namespace
 end
 
+--- Refresh mark signs in a buffer.
+---
+--- Signs are cleared first, then recreated for marks saved for the buffer's git
+--- context. Unnamed buffers and buffers outside a usable context are ignored.
+---@param bufnr? integer buffer handle, defaults to current buffer
+---@return nil
 function M.refresh_buffer(bufnr)
     bufnr = bufnr or vim.api.nvim_get_current_buf()
 
@@ -47,10 +55,14 @@ function M.refresh_buffer(bufnr)
     end
 end
 
+--- Refresh mark signs in the current buffer.
+---@return nil
 function M.refresh_current_buffer()
     M.refresh_buffer(0)
 end
 
+--- Define the sign highlight and install autocmds that keep signs current.
+---@return nil
 function M.setup()
     vim.api.nvim_set_hl(0, config.options.signs.texthl, { default = true, link = "DiagnosticInfo" })
 

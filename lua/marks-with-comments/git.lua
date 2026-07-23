@@ -15,6 +15,12 @@ local function git(args, cwd)
     return vim.trim(table.concat(stdout or {}, "\n"))
 end
 
+--- Return the git repository root for a path.
+---
+--- Falls back to the current working directory when the path is not inside a git
+--- repository.
+---@param path? string path used as the git command working directory
+---@return string root normalized repository root or current working directory
 function M.repo_root(path)
     local cwd = path or vim.fn.getcwd()
     local root = git({ "rev-parse", "--show-toplevel" }, cwd)
@@ -26,6 +32,12 @@ function M.repo_root(path)
     return vim.fs.normalize(root)
 end
 
+--- Return the current branch name for a repository root.
+---
+--- Detached HEADs are reported as `detached:<short-sha>`. Repositories without a
+--- branch or HEAD are reported as `NO_BRANCH`.
+---@param root string repository root
+---@return string branch branch scope used for saved marks
 function M.branch(root)
     local branch = git({ "branch", "--show-current" }, root)
 
@@ -42,6 +54,10 @@ function M.branch(root)
     return branch
 end
 
+--- Return a file path relative to a repository root when possible.
+---@param file_path string absolute or relative file path
+---@param root string repository root
+---@return string path relative path, or normalized file path when it cannot be relativized
 function M.relative_path(file_path, root)
     local normalized_file = vim.fs.normalize(file_path)
     local normalized_root = vim.fs.normalize(root)
@@ -50,6 +66,9 @@ function M.relative_path(file_path, root)
     return relative or normalized_file
 end
 
+--- Build the storage context for a buffer.
+---@param bufnr? integer buffer handle, defaults to current buffer
+---@return marks-with-comments.Context ctx repository, branch, and file scope
 function M.context(bufnr)
     bufnr = bufnr or 0
     local file_path = vim.api.nvim_buf_get_name(bufnr)

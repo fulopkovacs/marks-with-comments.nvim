@@ -1,0 +1,180 @@
+*marks-with-comments.txt*   Comment marked lines and browse them with fzf-lua.
+
+==============================================================================
+API                                                      *marks-with-comments*
+
+Add short comments to marked lines, store them globally in sqlite, scope them
+by git branch, and browse them with fzf-lua.
+
+The plugin exposes a small UI around `vim.ui.input`, `vim.ui.select`, and
+fzf-lua. Marks are keyed by repository root, branch, relative file path, and
+line number.
+
+User commands mirror the Lua API: `:MarksWithCommentsCreate`,
+`:MarksWithCommentsEdit`, `:MarksWithCommentsDelete`,
+`:MarksWithCommentsToggle`, and `:MarksWithCommentsList`.
+
+marks-with-comments.setup({opts})                *marks-with-comments.setup()*
+    Configure marks-with-comments.nvim.
+
+    Calling setup installs the configured normal-mode keymaps and initializes
+    the sign refresher. Set any keymap to `false`, `nil`, or an empty string
+    to skip that mapping.
+
+    Parameters: ~
+      • {opts}  (`marks-with-comments.Config?`)
+
+    Return: ~
+        (`nil`)
+
+marks-with-comments.create_mark()          *marks-with-comments.create_mark()*
+    Create a mark with a comment on the current line.
+
+    Prompts for the comment with `vim.ui.input`, saves it to sqlite, refreshes
+    signs in the current buffer, and notifies when the mark is saved.
+
+    Return: ~
+        (`nil`)
+
+marks-with-comments.edit_mark()              *marks-with-comments.edit_mark()*
+    Edit the mark comment on the current line.
+
+    If the current line has no mark, this shows a warning and leaves storage
+    unchanged.
+
+    Return: ~
+        (`nil`)
+
+marks-with-comments.delete_mark()          *marks-with-comments.delete_mark()*
+    Delete the mark on the current line.
+
+    If the current line has no mark, this shows a warning and leaves storage
+    unchanged.
+
+    Return: ~
+        (`nil`)
+
+marks-with-comments.toggle_mark()          *marks-with-comments.toggle_mark()*
+    Toggle a mark on the current line.
+
+    Creates a mark when the current line is unmarked. When a mark already
+    exists, asks for confirmation before deleting it.
+
+    Return: ~
+        (`nil`)
+
+marks-with-comments.list_marks()            *marks-with-comments.list_marks()*
+    List marks for the current git branch with fzf-lua.
+
+    Selecting an entry opens the marked file, jumps to the saved line and
+    column, and refreshes signs in the destination buffer.
+
+    Return: ~
+        (`nil`)
+
+
+==============================================================================
+Configuration                              *marks-with-comments-configuration*
+
+*marks-with-comments.Config*
+
+    Fields: ~
+      • {db_path}?  (`string`) sqlite database path
+      • {signs}?    (`marks-with-comments.SignsConfig`) sign display options.
+                    See |marks-with-comments.SignsConfig|
+      • {picker}?   (`marks-with-comments.PickerConfig`) fzf picker display
+                    options. See |marks-with-comments.PickerConfig|
+      • {keymaps}?  (`marks-with-comments.KeymapsConfig`) normal-mode
+                    mappings. See |marks-with-comments.KeymapsConfig|
+
+*marks-with-comments.KeymapsConfig*
+
+    Fields: ~
+      • {toggle}?  (`string|false`) normal-mode mapping for toggling a mark
+      • {delete}?  (`string|false`) normal-mode mapping for deleting a mark
+      • {edit}?    (`string|false`) normal-mode mapping for editing a mark
+      • {create}?  (`string|false`) normal-mode mapping for creating a mark
+      • {list}?    (`string|false`) normal-mode mapping for listing branch
+                   marks
+
+*marks-with-comments.PickerConfig*
+
+    Fields: ~
+      • {highlights}?  (`marks-with-comments.PickerHighlightsConfig`) See
+                       |marks-with-comments.PickerHighlightsConfig|
+
+*marks-with-comments.PickerHighlightsConfig*
+
+    Fields: ~
+      • {location}?  (`string`) highlight group used for file locations in
+                     the fzf picker
+      • {note}?      (`string`) highlight group used for comments in the fzf
+                     picker
+
+*marks-with-comments.SignsConfig*
+
+    Fields: ~
+      • {enabled}?   (`boolean`) whether signs are displayed in buffers
+      • {text}?      (`string`) sign text; defaults to a note icon, using
+                     nvim-web-devicons when available
+      • {texthl}?    (`string`) highlight group used for sign text
+      • {priority}?  (`integer`) extmark sign priority
+
+
+                                          *marks-with-comments.config.setup()*
+marks-with-comments.config.setup({opts})
+    Configure storage, signs, picker highlighting, and default keymaps.
+
+    The default database path is: >text
+    stdpath("data")/marks-with-comments/marks.sqlite3
+<
+    Marks are scoped by git repository root, git branch, relative file path,
+    and line number. In detached HEAD, the branch is stored as
+    `detached:<short-sha>`. Outside a git repository, marks are grouped under
+    the current working directory and branch `NO_BRANCH`.
+
+    Default options: >lua
+    require("marks-with-comments").setup({
+        db_path = vim.fs.joinpath(vim.fn.stdpath("data"), "marks-with-comments", "marks.sqlite3"),
+        signs = {
+            enabled = true,
+            text = nil,
+            texthl = "MarksWithCommentsSign",
+            priority = 10,
+        },
+        picker = {
+            highlights = {
+                location = "Comment",
+                note = "String",
+            },
+        },
+        keymaps = {
+            toggle = "mt",
+            delete = "md",
+            edit = "me",
+            create = "mc",
+            list = "ml",
+        },
+    })
+<
+
+    Parameters: ~
+      • {opts}  (`marks-with-comments.Config?`) See
+                |marks-with-comments.Config|
+
+    Return: ~
+        (`marks-with-comments.Config`) merged options. See
+        |marks-with-comments.Config|
+
+                              *marks-with-comments.config.default_sign_text()*
+marks-with-comments.config.default_sign_text()
+    Return the sign text selected when `signs.text` is omitted.
+
+    Uses a devicons note glyph when `nvim-web-devicons` is available and falls
+    back to a plain note emoji otherwise.
+
+    Return: ~
+        (`string`) default sign text
+
+
+ vim:tw=78:ts=8:sw=4:sts=4:et:ft=help:norl:
